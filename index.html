@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR কোড জেনারেটর ও স্ক্যানার</title>
+
+    <!-- QR Code Generator Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- jsQR Library for image scanning -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <!-- html5-qrcode for camera scanning -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+    <style>
+        :root {
+            --bg-start: #0f0c29;
+            --bg-mid: #302b63;
+            --bg-end: #24243e;
+            --card-bg: rgba(255, 255, 255, 0.08);
+            --card-border: rgba(255, 255, 255, 0.18);
+            --text-primary: #ffffff;
+            --text-secondary: #d1d0e0;
+            --accent: #7c5cfc;
+            --accent-glow: #a78bfa;
+            --accent2: #06d6a0;
+            --accent2-glow: #0fffc1;
+            --danger: #ff6b6b;
+            --input-bg: rgba(255, 255, 255, 0.07);
+            --input-border: rgba(255, 255, 255, 0.2);
+            --shadow-lg: 0 25px 60px rgba(0, 0, 0, 0.5);
+            --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.4);
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 10px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Noto Sans Bengali', 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0f0c29, #1a1744, #24243e, #1a1035);
+            background-size: 400% 400%;
+            animation: bgShift 18s ease infinite;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Ambient glowing orbs */
+        body::before,
+        body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.5;
+            pointer-events: none;
+            z-index: 0;
+            animation: orbFloat 12s ease-in-out infinite;
+        }
+        body::before {
+            width: 420px;
+            height: 420px;
+            background: #7c5cfc;
+            top: -120px;
+            left: -100px;
+            animation-delay: 0s;
+        }
+        body::after {
+            width: 350px;
+            height: 350px;
+            background: #06d6a0;
+            bottom: -100px;
+            right: -80px;
+            animation-delay: -6s;
+        }
+
+        @keyframes bgShift {
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+            25% {
+                background-position: 100% 0%;
+            }
+            50% {
+                background-position: 100% 100%;
+            }
+            75% {
+                background-position: 0% 100%;
+            }
+        }
+
+        @keyframes orbFloat {
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(40px, -30px) scale(1.15);
+            }
+            66% {
+                transform: translate(-25px, 35px) scale(0.9);
+            }
+        }
+
+        /* Main Container */
+        .main-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 540px;
+            background: var(--card-bg);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1.5px solid var(--card-border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            padding: 30px 28px;
+            transition: var(--transition);
+            animation: fadeInUp 0.7s ease forwards;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .header .icon-row {
+            font-size: 48px;
+            margin-bottom: 6px;
+            animation: bounceIcon 2s ease-in-out infinite;
+        }
+        @keyframes bounceIcon {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-14px);
+            }
+        }
+        .header h1 {
+            font-size: 1.7rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #e0d9ff, #ffffff, #c4fcef);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.3px;
+            line-height: 1.3;
+        }
+        .header .subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+
+        /* Tabs */
+        .tab-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 40px;
+            padding: 5px;
+            position: relative;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 13px 16px;
+            border: none;
+            border-radius: 36px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            background: transparent;
+            color: var(--text-secondary);
+            transition: var(--transition);
+            position: relative;
+            z-index: 1;
+            white-space: nowrap;
+            letter-spacing: 0.2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+        .tab-btn.active {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 8px 25px rgba(124, 92, 252, 0.45);
+        }
+        .tab-btn:hover:not(.active) {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .tab-icon {
+            font-size: 1.2rem;
+        }
+
+        /* Tab Panels */
+        .tab-panel {
+            display: none;
+            animation: panelIn 0.4s ease;
+        }
+        .tab-panel.active {
+            display: block;
+        }
+        @keyframes panelIn {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Input Group */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .input-group textarea {
+            flex: 1;
+            min-width: 200px;
+            padding: 15px 18px;
+            border-radius: 20px;
+            border: 1.5px solid var(--input-border);
+            background: var(--input-bg);
+            color: #fff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            letter-spacing: 0.3px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 60px;
+            max-height: 150px;
+            line-height: 1.5;
+        }
+        .input-group textarea::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+        .input-group textarea:focus {
+            border-color: var(--accent-glow);
+            box-shadow: 0 0 0 4px rgba(124, 92, 252, 0.15);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Loading indicator */
+        .loading-indicator {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: var(--accent-glow);
+        }
+        .loading-indicator.show {
+            display: block;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            border-top-color: var(--accent-glow);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 13px 22px;
+            border-radius: 50px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: var(--transition);
+            letter-spacing: 0.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            box-shadow: 0 6px 22px rgba(124, 92, 252, 0.4);
+        }
+        .btn-primary:hover {
+            background: #9178ff;
+            box-shadow: 0 10px 30px rgba(124, 92, 252, 0.55);
+            transform: translateY(-2px);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            color: #fff;
+        }
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+        .btn-accent2 {
+            background: var(--accent2);
+            color: #000;
+            box-shadow: 0 6px 22px rgba(6, 214, 160, 0.35);
+            font-weight: 700;
+        }
+        .btn-accent2:hover {
+            background: #0fffc1;
+            box-shadow: 0 10px 30px rgba(6, 214, 160, 0.5);
+            transform: translateY(-2px);
+        }
+        .btn-sm {
+            padding: 9px 16px;
+            font-size: 0.8rem;
+            border-radius: 30px;
+        }
+        .btn-block {
+            width: 100%;
+            justify-content: center;
+        }
+
+        /* QR Display */
+        .qr-display-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            margin-top: 10px;
+            padding: 24px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: var(--radius-md);
+            border: 1px dashed rgba(255, 255, 255, 0.2);
+            min-height: 120px;
+            transition: var(--transition);
+        }
+        .qr-display-area.has-qr {
+            border-color: var(--accent-glow);
+            background: rgba(124, 92, 252, 0.06);
+            box-shadow: 0 0 40px rgba(124, 92, 252, 0.1);
+        }
+        .qr-placeholder {
+            color: rgba(255, 255, 255, 0.35);
+            font-size: 0.9rem;
+            text-align: center;
+            padding: 30px;
+        }
+        #qrcode-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 12px;
+            padding: 16px;
+            background: #fff;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+            transition: var(--transition);
+            animation: qrPop 0.5s ease;
+        }
+        @keyframes qrPop {
+            0% {
+                transform: scale(0.7);
+                opacity: 0;
+            }
+            60% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        #qrcode-container img {
+            display: block;
+            max-width: 220px;
+            width: 100%;
+            height: auto;
+        }
+        .qr-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* Scanner Area */
+        .scanner-wrapper {
+            position: relative;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            background: #000;
+            margin-bottom: 14px;
+            min-height: 260px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            transition: var(--transition);
+        }
+        .scanner-wrapper.scanning {
+            border-color: var(--accent2-glow);
+            box-shadow: 0 0 35px rgba(6, 214, 160, 0.25);
+        }
+        #qr-reader {
+            width: 100%;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+        #qr-reader video {
+            border-radius: var(--radius-md);
+            object-fit: cover;
+        }
+
+        /* Viewfinder overlay */
+        .viewfinder-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+        .scanner-wrapper.scanning .viewfinder-overlay {
+            opacity: 1;
+        }
+        .viewfinder-box {
+            width: 200px;
+            height: 200px;
+            position: relative;
+            animation: vfPulse 2s ease-in-out infinite;
+        }
+        @keyframes vfPulse {
+            0%,
+            100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.04);
+            }
+        }
+        .vf-corner {
+            position: absolute;
+            width: 36px;
+            height: 36px;
+            border-color: #0fffc1;
+            border-style: solid;
+            transition: var(--transition);
+        }
+        .vf-tl {
+            top: 0;
+            left: 0;
+            border-width: 3px 0 0 3px;
+            border-radius: 6px 0 0 0;
+        }
+        .vf-tr {
+            top: 0;
+            right: 0;
+            border-width: 3px 3px 0 0;
+            border-radius: 0 6px 0 0;
+        }
+        .vf-bl {
+            bottom: 0;
+            left: 0;
+            border-width: 0 0 3px 3px;
+            border-radius: 0 0 0 6px;
+        }
+        .vf-br {
+            bottom: 0;
+            right: 0;
+            border-width: 0 3px 3px 0;
+            border-radius: 0 0 6px 0;
+        }
+
+        .scanner-placeholder {
+            position: absolute;
+            z-index: 1;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+        .scanner-wrapper.scanning .scanner-placeholder {
+            opacity: 0;
+        }
+
+        /* Scan result */
+        .scan-result {
+            background: rgba(6, 214, 160, 0.1);
+            border: 1px solid rgba(6, 214, 160, 0.35);
+            border-radius: var(--radius-sm);
+            padding: 14px 18px;
+            color: #fff;
+            font-size: 0.9rem;
+            word-break: break-all;
+            display: none;
+            animation: panelIn 0.4s ease;
+            margin-bottom: 12px;
+        }
+        .scan-result.show {
+            display: block;
+        }
+        .scan-result .result-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--accent2-glow);
+            margin-bottom: 4px;
+            font-weight: 700;
+        }
+        .scan-result .result-text {
+            font-weight: 500;
+            line-height: 1.5;
+        }
+        .scan-result-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Scanner controls */
+        .scanner-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* File upload hidden */
+        #scan-file-input {
+            display: none;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+        .toast {
+            background: #1e1b3a;
+            color: #fff;
+            padding: 13px 24px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: toastIn 0.4s ease forwards, toastOut 0.4s ease 2.5s forwards;
+            pointer-events: auto;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .toast.success {
+            border-color: var(--accent2-glow);
+            box-shadow: 0 12px 35px rgba(6, 214, 160, 0.3);
+        }
+        .toast.error {
+            border-color: var(--danger);
+            box-shadow: 0 12px 35px rgba(255, 107, 107, 0.3);
+        }
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(40px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        @keyframes toastOut {
+            from {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-20px) scale(0.85);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .main-container {
+                padding: 22px 16px;
+                border-radius: 20px;
+            }
+            .header h1 {
+                font-size: 1.35rem;
+            }
+            .header .icon-row {
+                font-size: 38px;
+            }
+            .tab-btn {
+                font-size: 0.8rem;
+                padding: 11px 10px;
+                gap: 4px;
+            }
+            .tab-icon {
+                font-size: 1rem;
+            }
+            .input-group textarea {
+                padding: 13px 16px;
+                font-size: 0.85rem;
+                min-height: 50px;
+            }
+            .btn {
+                padding: 11px 18px;
+                font-size: 0.8rem;
+            }
+            #qrcode-container img {
+                max-width: 170px;
+            }
+            .viewfinder-box {
+                width: 150px;
+                height: 150px;
+            }
+            .vf-corner {
+                width: 26px;
+                height: 26px;
+            }
+            .scanner-wrapper {
+                min-height: 220px;
+            }
+        }
+        @media (min-width: 768px) {
+            .main-container {
+                padding: 36px 34px;
+            }
+            .header h1 {
+                font-size: 1.9rem;
+            }
+            #qrcode-container img {
+                max-width: 250px;
+            }
+            .viewfinder-box {
+                width: 220px;
+                height: 220px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Card -->
+    <div class="main-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="icon-row">📱🔍</div>
+            <h1>QR কোড টুলস</h1>
+            <p class="subtitle">জেনারেটর ও স্ক্যানার — এক সাথেই</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-row">
+            <button class="tab-btn active" data-tab="generator" id="tab-generator">
+                <span class="tab-icon">✨</span> QR জেনারেটর
+            </button>
+            <button class="tab-btn" data-tab="scanner" id="tab-scanner">
+                <span class="tab-icon">📷</span> QR স্ক্যানার
+            </button>
+        </div>
+
+        <!-- ============ GENERATOR PANEL ============ -->
+        <div class="tab-panel active" id="panel-generator">
+            <div class="input-group">
+                <textarea
+                id="qr-input"
+                placeholder="🔗 টেক্সট বা লিংক লিখুন... (Enter দিন জেনারেট করতে)"
+                rows="2"
+            ></textarea>
+            <button class="btn btn-primary" id="btn-generate" onclick="generateQR()">
+                ⚡ জেনারেট
+            </button>
+        </div>
+        <div class="qr-display-area" id="qr-display-area">
+            <div class="qr-placeholder" id="qr-placeholder">
+                📋 উপরে টেক্সট বা লিংক লিখে<br>জেনারেট বাটনে ক্লিক করুন
+            </div>
+            <div id="qrcode-container" style="display:none;"></div>
+            <div class="qr-actions" id="qr-actions" style="display:none;">
+                <button class="btn btn-outline btn-sm" onclick="downloadQR()">
+                    💾 ডাউনলোড
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="copyQRText()">
+                    📋 কপি লিংক
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ SCANNER PANEL ============ -->
+    <div class="tab-panel" id="panel-scanner">
+        <div class="scanner-wrapper" id="scanner-wrapper">
+            <div id="qr-reader"></div>
+            <div class="scanner-placeholder" id="scanner-placeholder">
+                📷 স্ক্যান শুরু করতে নিচের বাটনে ক্লিক করুন
+            </div>
+            <div class="viewfinder-overlay" id="viewfinder-overlay">
+                <div class="viewfinder-box">
+                    <div class="vf-corner vf-tl"></div>
+                    <div class="vf-corner vf-tr"></div>
+                    <div class="vf-corner vf-bl"></div>
+                    <div class="vf-corner vf-br"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading indicator -->
+        <div class="loading-indicator" id="loading-indicator">
+            <div class="spinner"></div>
+            <p>QR কোড খোঁজা হচ্ছে...</p>
+        </div>
+
+        <!-- Scan Result -->
+        <div class="scan-result" id="scan-result">
+            <div class="result-label">✅ স্ক্যান ফলাফল</div>
+            <div class="result-text" id="scan-result-text"></div>
+            <div class="scan-result-actions">
+                <button class="btn btn-outline btn-sm" onclick="copyScanResult()">
+                    📋 কপি করুন
+                </button>
+                <button class="btn btn-accent2 btn-sm" id="btn-open-url" style="display:none;"
+                onclick="openScanResult()">
+                🌐 লিংক ওপেন
+            </button>
+        </div>
+    </div>
+
+    <!-- Scanner Controls -->
+    <div class="scanner-controls">
+        <button class="btn btn-accent2" id="btn-start-scan" onclick="startScanner()">
+            ▶️ স্ক্যান শুরু
+        </button>
+        <button class="btn btn-outline" id="btn-stop-scan" onclick="stopScanner()" style="display:none;">
+            ⏹️ বন্ধ করুন
+        </button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('scan-file-input').click()">
+            🖼️ ছবি থেকে স্ক্যান
+        </button>
+        <input type="file" id="scan-file-input" accept="image/*" onchange="scanFromFile(this)">
+    </div>
+</div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+    // ============ STATE ============
+    let currentTab = 'generator';
+    let html5QrCode = null;
+    let isScanning = false;
+    let lastScannedText = '';
+    let currentQRText = '';
+
+    // ============ TAB SWITCHING ============
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetTab = btn.dataset.tab;
+            if (currentTab === targetTab) return;
+
+            if (currentTab === 'scanner' && isScanning) {
+                stopScanner(true);
+            }
+
+            tabBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            panels.forEach(p => p.classList.remove('active'));
+            document.getElementById('panel-' + targetTab).classList.add('active');
+
+            currentTab = targetTab;
+
+            if (targetTab === 'scanner') {
+                resetScannerUI();
+            }
+        });
+    });
+
+    // ============ QR CODE GENERATOR ============
+    function generateQR() {
+        const input = document.getElementById('qr-input');
+        const text = input.value.trim();
+        const qrContainer = document.getElementById('qrcode-container');
+        const qrPlaceholder = document.getElementById('qr-placeholder');
+        const qrActions = document.getElementById('qr-actions');
+        const qrDisplayArea = document.getElementById('qr-display-area');
+
+        if (!text) {
+            showToast('⚠️ দয়া করে টেক্সট বা লিংক লিখুন', 'error');
+            input.focus();
+            input.style.animation = 'shake 0.5s ease';
+            setTimeout(() => { input.style.animation = ''; }, 500);
+            return;
+        }
+
+        qrContainer.innerHTML = '';
+        qrContainer.style.display = 'flex';
+        qrPlaceholder.style.display = 'none';
+        qrActions.style.display = 'flex';
+        qrDisplayArea.classList.add('has-qr');
+
+        try {
+            new QRCode(qrContainer, {
+                text: text,
+                width: 300,
+                height: 300,
+                colorDark: '#1a1a2e',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H,
+            });
+            currentQRText = text;
+            showToast('✅ QR কোড তৈরি হয়েছে!', 'success');
+        } catch (e) {
+            showToast('❌ QR কোড তৈরি করতে সমস্যা হয়েছে', 'error');
+            console.error('QR Generation error:', e);
+            resetQRDisplay();
+        }
+    }
+
+    function downloadQR() {
+        const qrContainer = document.getElementById('qrcode-container');
+        const img = qrContainer.querySelector('img');
+        
+        if (!img) {
+            showToast('⚠️ আগে QR কোড জেনারেট করুন', 'error');
+            return;
+        }
+
+        try {
+            // Create canvas with white margin around QR code
+            const canvas = document.createElement('canvas');
+            const qrSize = 300; // QR code size
+            const margin = 40; // White margin (padding)
+            const totalSize = qrSize + (margin * 2); // Total canvas size
+            
+            canvas.width = totalSize;
+            canvas.height = totalSize;
+            const ctx = canvas.getContext('2d');
+
+            // Fill entire canvas with white
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, totalSize, totalSize);
+
+            // Draw QR code in the center with margin
+            ctx.drawImage(img, margin, margin, qrSize, qrSize);
+
+            // Convert to download
+            const link = document.createElement('a');
+            link.download = 'QR-Code-' + Date.now() + '.png';
+            link.href = canvas.toDataURL('image/png', 1.0);
+            document.body.appendChild(link);
+            link.click();
+            
+            setTimeout(() => {
+                document.body.removeChild(link);
+            }, 200);
+            
+            showToast('💾 QR কোড ডাউনলোড হয়েছে!', 'success');
+            
+        } catch (error) {
+            console.error('Download error:', error);
+            
+            // Fallback: direct image download
+            try {
+                const link = document.createElement('a');
+                link.href = img.src;
+                link.download = 'QR-Code-' + Date.now() + '.png';
+                link.target = '_blank';
+                document.body.appendChild(link);
+                link.click();
+                setTimeout(() => {
+                    document.body.removeChild(link);
+                }, 200);
+                
+                showToast('💾 QR কোড ডাউনলোড হয়েছে!', 'success');
+            } catch (fallbackError) {
+                console.error('Fallback error:', fallbackError);
+                showToast('❌ ডাউনলোড করতে সমস্যা হয়েছে', 'error');
+            }
+        }
+    }
+
+    function copyQRText() {
+        if (!currentQRText) {
+            showToast('⚠️ আগে QR কোড জেনারেট করুন', 'error');
+            return;
+        }
+        
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(currentQRText).then(() => {
+                showToast('📋 লিংক কপি করা হয়েছে!', 'success');
+            }).catch(() => {
+                fallbackCopyText(currentQRText);
+            });
+        } else {
+            fallbackCopyText(currentQRText);
+        }
+    }
+    
+    function fallbackCopyText(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+            document.execCommand('copy');
+            showToast('📋 লিংক কপি করা হয়েছে!', 'success');
+        } catch (err) {
+            showToast('❌ কপি করতে ব্যর্থ হয়েছে', 'error');
+        }
+        document.body.removeChild(textarea);
+    }
+
+    function resetQRDisplay() {
+        document.getElementById('qrcode-container').style.display = 'none';
+        document.getElementById('qrcode-container').innerHTML = '';
+        document.getElementById('qr-placeholder').style.display = 'block';
+        document.getElementById('qr-actions').style.display = 'none';
+        document.getElementById('qr-display-area').classList.remove('has-qr');
+        currentQRText = '';
+    }
+
+    // ============ ENTER KEY HANDLING ============
+    const qrInput = document.getElementById('qr-input');
+    qrInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            generateQR();
+        }
+    });
+
+    // ============ QR CODE SCANNER (CAMERA) ============
+    function startScanner() {
+        const scannerWrapper = document.getElementById('scanner-wrapper');
+        const scannerPlaceholder = document.getElementById('scanner-placeholder');
+        const viewfinderOverlay = document.getElementById('viewfinder-overlay');
+        const btnStart = document.getElementById('btn-start-scan');
+        const btnStop = document.getElementById('btn-stop-scan');
+        const scanResult = document.getElementById('scan-result');
+
+        if (isScanning) return;
+
+        scanResult.classList.remove('show');
+        lastScannedText = '';
+
+        if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode('qr-reader');
+        }
+
+        const config = {
+            fps: 10,
+            qrbox: function(viewfinderWidth, viewfinderHeight) {
+                const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+                const boxSize = Math.floor(minEdge * 0.65);
+                return { width: boxSize, height: boxSize };
+            },
+            aspectRatio: 1,
+        };
+
+        html5QrCode.start({ facingMode: 'environment' },
+                config,
+                onScanSuccess,
+                onScanFailure
+            )
+            .then(() => {
+                isScanning = true;
+                scannerWrapper.classList.add('scanning');
+                scannerPlaceholder.style.opacity = '0';
+                viewfinderOverlay.style.opacity = '1';
+                btnStart.style.display = 'none';
+                btnStop.style.display = 'inline-flex';
+                showToast('📷 ক্যামেরা চালু হয়েছে — QR কোড দেখান', 'success');
+            })
+            .catch((err) => {
+                console.error('Scanner start error:', err);
+                isScanning = false;
+                showToast('❌ ক্যামেরা চালু করা যায়নি। ছবি থেকে স্ক্যান ব্যবহার করুন।', 'error');
+                resetScannerUI();
+            });
+    }
+
+    function stopScanner(silent = false) {
+        if (!isScanning || !html5QrCode) return;
+
+        html5QrCode.stop()
+            .then(() => {
+                isScanning = false;
+                resetScannerUI();
+                if (!silent) {
+                    showToast('📷 স্ক্যানার বন্ধ হয়েছে', 'success');
+                }
+            })
+            .catch((err) => {
+                console.error('Scanner stop error:', err);
+                isScanning = false;
+                resetScannerUI();
+            });
+    }
+
+    function resetScannerUI() {
+        const scannerWrapper = document.getElementById('scanner-wrapper');
+        const scannerPlaceholder = document.getElementById('scanner-placeholder');
+        const viewfinderOverlay = document.getElementById('viewfinder-overlay');
+        const btnStart = document.getElementById('btn-start-scan');
+        const btnStop = document.getElementById('btn-stop-scan');
+
+        scannerWrapper.classList.remove('scanning');
+        scannerPlaceholder.style.opacity = '1';
+        viewfinderOverlay.style.opacity = '0';
+        btnStart.style.display = 'inline-flex';
+        btnStop.style.display = 'none';
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+        if (decodedText === lastScannedText) return;
+        lastScannedText = decodedText;
+
+        if (navigator.vibrate) {
+            navigator.vibrate(100);
+        }
+
+        showScanResult(decodedText);
+        showToast('✅ QR কোড সফলভাবে স্ক্যান হয়েছে!', 'success');
+
+        setTimeout(() => {
+            lastScannedText = '';
+        }, 3000);
+    }
+
+    function onScanFailure(error) {
+        if (error && typeof error === 'string' && error.includes('NotFound')) {
+            console.debug('QR scan: no code in frame');
+        }
+    }
+
+    // ============ FILE SCANNING WITH jsQR ============
+    function scanFromFile(input) {
+        const file = input.files[0];
+        if (!file) return;
+
+        if (isScanning) {
+            stopScanner(true);
+        }
+
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const scanResult = document.getElementById('scan-result');
+        scanResult.classList.remove('show');
+        loadingIndicator.classList.add('show');
+
+        if (!file.type.startsWith('image/')) {
+            loadingIndicator.classList.remove('show');
+            showToast('❌ দয়া করে একটি ইমেজ ফাইল নির্বাচন করুন', 'error');
+            input.value = '';
+            return;
+        }
+
+        if (file.size > 20 * 1024 * 1024) {
+            loadingIndicator.classList.remove('show');
+            showToast('❌ ছবির সাইজ 20MB এর বেশি হতে পারবে না', 'error');
+            input.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function(e) {
+            const img = new Image();
+
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                let width = img.width;
+                let height = img.height;
+                const maxDimension = 2048;
+
+                if (width > maxDimension || height > maxDimension) {
+                    const ratio = Math.min(maxDimension / width, maxDimension / height);
+                    width = Math.floor(width * ratio);
+                    height = Math.floor(height * ratio);
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                ctx.drawImage(img, 0, 0, width, height);
+
+                const imageData = ctx.getImageData(0, 0, width, height);
+
+                const code = jsQR(imageData.data, width, height, {
+                    inversionAttempts: "dontInvert",
+                });
+
+                if (code && code.data) {
+                    showScanResult(code.data);
+                    showToast('✅ ছবি থেকে QR কোড পড়া হয়েছে!', 'success');
+                    loadingIndicator.classList.remove('show');
+                    input.value = '';
+                    return;
+                }
+
+                const codeInverted = jsQR(imageData.data, width, height, {
+                    inversionAttempts: "attemptBoth",
+                });
+
+                if (codeInverted && codeInverted.data) {
+                    showScanResult(codeInverted.data);
+                    showToast('✅ ছবি থেকে QR কোড পড়া হয়েছে!', 'success');
+                    loadingIndicator.classList.remove('show');
+                    input.value = '';
+                    return;
+                }
+
+                tryAlternativeScan(file, input);
+            };
+
+            img.onerror = function() {
+                loadingIndicator.classList.remove('show');
+                showToast('❌ ছবি লোড করা যায়নি', 'error');
+                input.value = '';
+            };
+
+            img.src = e.target.result;
+        };
+
+        reader.onerror = function() {
+            loadingIndicator.classList.remove('show');
+            showToast('❌ ফাইল পড়া যায়নি', 'error');
+            input.value = '';
+        };
+
+        reader.readAsDataURL(file);
+    }
+
+    function tryAlternativeScan(file, input) {
+        const loadingIndicator = document.getElementById('loading-indicator');
+
+        try {
+            if (!html5QrCode) {
+                html5QrCode = new Html5Qrcode('qr-reader');
+            }
+
+            html5QrCode.scanFile(file, true)
+                .then(decodedText => {
+                    if (decodedText) {
+                        showScanResult(decodedText);
+                        showToast('✅ ছবি থেকে QR কোড পড়া হয়েছে!', 'success');
+                    } else {
+                        showToast('❌ ছবিতে কোনো QR কোড পাওয়া যায়নি। দয়া করে পরিষ্কার ছবি ব্যবহার করুন।', 'error');
+                    }
+                })
+                .catch(err => {
+                    console.error('Backup scan error:', err);
+                    showToast('❌ ছবিতে কোনো QR কোড পাওয়া যায়নি। অন্য ছবি ব্যবহার করে দেখুন।', 'error');
+                })
+                .finally(() => {
+                    loadingIndicator.classList.remove('show');
+                    input.value = '';
+                });
+        } catch (err) {
+            console.error('Backup scan error:', err);
+            loadingIndicator.classList.remove('show');
+            showToast('❌ ছবিতে কোনো QR কোড পাওয়া যায়নি', 'error');
+            input.value = '';
+        }
+    }
+
+    function showScanResult(decodedText) {
+        const scanResult = document.getElementById('scan-result');
+        const scanResultText = document.getElementById('scan-result-text');
+        const btnOpenUrl = document.getElementById('btn-open-url');
+
+        scanResultText.textContent = decodedText;
+        scanResult.classList.add('show');
+
+        const urlPattern = /^(https?:\/\/|www\.)[^\s]+$/i;
+        if (urlPattern.test(decodedText)) {
+            btnOpenUrl.style.display = 'inline-flex';
+            btnOpenUrl.dataset.url = decodedText.startsWith('http') ? decodedText : 'https://' + decodedText;
+        } else {
+            btnOpenUrl.style.display = 'none';
+        }
+    }
+
+    function copyScanResult() {
+        const text = document.getElementById('scan-result-text').textContent;
+        if (!text) {
+            showToast('⚠️ স্ক্যান করার পর কপি করুন', 'error');
+            return;
+        }
+        
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('📋 ফলাফল কপি করা হয়েছে!', 'success');
+            }).catch(() => {
+                fallbackCopyText(text);
+            });
+        } else {
+            fallbackCopyText(text);
+        }
+    }
+
+    function openScanResult() {
+        const btnOpenUrl = document.getElementById('btn-open-url');
+        const url = btnOpenUrl.dataset.url;
+        if (url) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+    }
+
+    // ============ TOAST SYSTEM ============
+    function showToast(message, type = '') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast ' + type;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            if (toast.parentNode) {
+                toast.remove();
+            }
+        }, 3000);
+    }
+
+    // ============ INITIALIZATION ============
+    document.addEventListener('DOMContentLoaded', () => {
+        currentTab = 'generator';
+        resetScannerUI();
+        resetQRDisplay();
+
+        setTimeout(() => {
+            document.getElementById('qr-input').focus();
+        }, 600);
+    });
+
+    window.addEventListener('beforeunload', () => {
+        if (isScanning && html5QrCode) {
+            html5QrCode.stop().catch(() => {});
+        }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && isScanning && html5QrCode) {
+            html5QrCode.stop().then(() => {
+                isScanning = false;
+                resetScannerUI();
+            }).catch(() => {
+                isScanning = false;
+                resetScannerUI();
+            });
+        }
+    });
+
+    const shakeStyle = document.createElement('style');
+    shakeStyle.textContent = `
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+    `;
+    document.head.appendChild(shakeStyle);
+
+    console.log('✅ QR কোড টুলস রেডি! 📱✨');
+    console.log('🔹 QR জেনারেটর — টেক্সট/লিংক থেকে QR বানান');
+    console.log('🔹 QR স্ক্যানার — ক্যামেরা বা ছবি থেকে QR পড়ুন');
+    console.log('💾 ডাউনলোড: QR কোডের চারপাশে ৪০px সাদা মার্জিন সহ');
+</script>
+</body>
+</html>
